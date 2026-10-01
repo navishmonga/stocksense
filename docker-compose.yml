@@ -1,0 +1,62 @@
+version: "3.8"
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: stocksense-app
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - DEMO_MODE=true
+      - PORT=3000
+      - MONGODB_URI=mongodb://mongo:27017/stocksense?replicaSet=rs0
+      - MONGODB_DB_NAME=stocksense
+      - JWT_SECRET=groundwork-production-secret-signing-key-982347120938
+      - JWT_EXPIRES_IN=8h
+      - DEFAULT_LEAD_TIME_DAYS=7
+      - DEFAULT_SAFETY_STOCK_DAYS=5
+      - LOW_STOCK_THRESHOLD_PCT=20
+      - CURRENCY_SYMBOL=$
+    depends_on:
+      mongo-init:
+        condition: service_completed_successfully
+
+  mongo:
+    image: mongo:7.0
+    container_name: stocksense-mongo
+    ports:
+      - "27017:27017"
+    # Replica set rs0 is required for multi-document MongoDB transactions (stock ledger invariant)
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  mongo-init:
+    image: mongo:7.0
+    container_name: stocksense-mongo-init
+    depends_on:
+      mongo:
+        condition: service_healthy
+    restart: "no"
+    command: >
+      mongosh --host mongo:27017 --eval '
+        try {
+          rs.status();
+        } catch (e) {
+          rs.initiate({
+            _id: "rs0",
+            members: [{ _id: 0, host: "mongo:27017" }]
+          });
+        }
+      '
+
+volumes:
+  mongo-data:
