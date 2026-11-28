@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Settings, Save, Building, ShieldCheck, Database, Sliders } from "lucide-react";
+import { Settings, Save, Building, ShieldCheck, Sliders } from "lucide-react";
 import { toast } from "sonner";
 
 export default function SettingsPage() {
@@ -162,20 +162,6 @@ export default function SettingsPage() {
                 <span className="text-[11px] text-[#8E929B] mt-1 block">% of baseline reorder point</span>
               </div>
             </div>
-          </div>
-
-          {/* Database & Runtime Diagnostic */}
-          <div className="p-4 rounded-2xl bg-[#F4F5EE] border border-[#E0E2D6] text-xs space-y-1">
-            <div className="flex items-center gap-2 font-bold text-[#111827]">
-              <Database className="w-4 h-4 text-[#9BB32E]" />
-              Database Runtime Connection
-            </div>
-            <p className="text-[#6B7280]">
-              Connected to MongoDB Atlas database: <code className="font-mono text-[#111827] font-bold">stocksense</code>
-            </p>
-            <p className="text-[#6B7280]">
-              Forecasting Model: Statistical 28-day baseline + dampened linear slope + weekly seasonality index
-            </p>
           </div>
 
           {isAdmin ? (
