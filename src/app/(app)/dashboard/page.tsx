@@ -30,9 +30,25 @@ import {
   Cell,
 } from "recharts";
 
+const MONTH_OPTIONS = [
+  { value: "2026-01", label: "January 2026" },
+  { value: "2026-02", label: "February 2026" },
+  { value: "2026-03", label: "March 2026" },
+  { value: "2026-04", label: "April 2026" },
+  { value: "2026-05", label: "May 2026" },
+  { value: "2026-06", label: "June 2026" },
+  { value: "2026-07", label: "July 2026" },
+  { value: "2026-08", label: "August 2026" },
+  { value: "2026-09", label: "September 2026" },
+  { value: "2026-10", label: "October 2026" },
+  { value: "2026-11", label: "November 2026" },
+  { value: "2026-12", label: "December 2026" },
+];
+
 export default function DashboardPage() {
   const [range, setRange] = useState("This Month");
   const [warehouse, setWarehouse] = useState("all");
+  const [salesMonth, setSalesMonth] = useState("2026-09");
 
   const { data: overview, isLoading: loadingOverview } = useQuery({
     queryKey: ["analytics-overview", range, warehouse],
@@ -57,6 +73,14 @@ export default function DashboardPage() {
   const { data: timeline = [] } = useQuery({
     queryKey: ["analytics-timeline"],
     queryFn: () => fetch("/api/analytics/sales-timeline?days=30").then((r) => r.json()),
+  });
+
+  const { data: monthlyTimeline = [] } = useQuery({
+    queryKey: ["analytics-timeline-month", salesMonth],
+    queryFn: () =>
+      fetch(`/api/analytics/sales-timeline?month=${encodeURIComponent(salesMonth)}`).then((r) =>
+        r.json()
+      ),
   });
 
   const { data: reorderSuggestions = [] } = useQuery({
@@ -174,56 +198,76 @@ export default function DashboardPage() {
           {/* Main Chart & Targets */}
           <div className="lg:col-span-8 bg-white rounded-3xl p-6 lg:p-8 border border-[#E4E6DA] shadow-sm flex flex-col justify-between">
             <div>
-              <div className="flex items-center justify-between mb-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
                 <div>
                   <h2 className="text-base font-bold text-[#111827]">Your Sales this Month</h2>
                   <p className="text-xs text-[#6B7280]">Daily units moving across East and West distribution centers</p>
                 </div>
-                <Link
-                  href="/sales-orders"
-                  className="text-xs font-bold text-[#111827] hover:text-[#9BB32E] flex items-center gap-1 transition-colors"
-                >
-                  + SHOW ALL SALES ORDERS
-                </Link>
+                <div className="flex items-center gap-3">
+                  <select
+                    aria-label="Select sales month"
+                    value={salesMonth}
+                    onChange={(e) => setSalesMonth(e.target.value)}
+                    className="bg-[#F9FAF5] text-xs font-semibold text-[#111827] px-3 py-1.5 rounded-xl border border-[#E4E6DA] hover:border-[#CBD0BE] transition-colors focus:outline-none cursor-pointer"
+                  >
+                    {MONTH_OPTIONS.map((m) => (
+                      <option key={m.value} value={m.value}>
+                        {m.label}
+                      </option>
+                    ))}
+                  </select>
+                  <Link
+                    href="/sales-orders"
+                    className="text-xs font-bold text-[#111827] hover:text-[#9BB32E] flex items-center gap-1 transition-colors"
+                  >
+                    + SHOW ALL SALES ORDERS
+                  </Link>
+                </div>
               </div>
 
               <div className="h-60 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={timeline}>
-                    <defs>
-                      <linearGradient id="mainGradient" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#C8DC64" stopOpacity={0.4} />
-                        <stop offset="95%" stopColor="#C8DC64" stopOpacity={0.0} />
-                      </linearGradient>
-                    </defs>
-                    <XAxis
-                      dataKey="date"
-                      stroke="#8E929B"
-                      fontSize={10}
-                      tickLine={false}
-                      axisLine={false}
-                      tickFormatter={(val) => val.slice(5)}
-                    />
-                    <YAxis stroke="#8E929B" fontSize={10} tickLine={false} axisLine={false} />
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: "#111211",
-                        borderRadius: "12px",
-                        border: "none",
-                        color: "#FFFFFF",
-                        fontSize: "12px",
-                      }}
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="unitsSold"
-                      stroke="#9BB32E"
-                      strokeWidth={2.5}
-                      fillOpacity={1}
-                      fill="url(#mainGradient)"
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
+                {monthlyTimeline.length > 0 ? (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart data={monthlyTimeline}>
+                      <defs>
+                        <linearGradient id="mainGradient" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="5%" stopColor="#C8DC64" stopOpacity={0.4} />
+                          <stop offset="95%" stopColor="#C8DC64" stopOpacity={0.0} />
+                        </linearGradient>
+                      </defs>
+                      <XAxis
+                        dataKey="date"
+                        stroke="#8E929B"
+                        fontSize={10}
+                        tickLine={false}
+                        axisLine={false}
+                        tickFormatter={(val) => val.slice(5)}
+                      />
+                      <YAxis stroke="#8E929B" fontSize={10} tickLine={false} axisLine={false} />
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: "#111211",
+                          borderRadius: "12px",
+                          border: "none",
+                          color: "#FFFFFF",
+                          fontSize: "12px",
+                        }}
+                      />
+                      <Area
+                        type="monotone"
+                        dataKey="unitsSold"
+                        stroke="#9BB32E"
+                        strokeWidth={2.5}
+                        fillOpacity={1}
+                        fill="url(#mainGradient)"
+                      />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <div className="h-full flex items-center justify-center text-xs font-medium text-[#6B7280] bg-[#F9FAF5] rounded-2xl border border-dashed border-[#E4E6DA]">
+                    No sales recorded for this month.
+                  </div>
+                )}
               </div>
             </div>
 

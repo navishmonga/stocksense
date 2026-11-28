@@ -218,16 +218,27 @@ export class AnalyticsService {
   /**
    * Daily sales and revenue timeline for charts
    */
-  static async getSalesTimeline(days = 30) {
+  static async getSalesTimeline(days = 30, month?: string) {
     const db = await getDb();
-    const cutoff = subDays(new Date(), days);
+    let dateFilter: { $gte: Date; $lt?: Date };
+
+    if (month && /^\d{4}-\d{2}$/.test(month)) {
+      const [yearStr, monthStr] = month.split("-");
+      const year = Number(yearStr);
+      const monthIndex = Number(monthStr) - 1;
+      const startDate = new Date(Date.UTC(year, monthIndex, 1));
+      const endDate = new Date(Date.UTC(year, monthIndex + 1, 1));
+      dateFilter = { $gte: startDate, $lt: endDate };
+    } else {
+      dateFilter = { $gte: subDays(new Date(), days) };
+    }
 
     const pipeline = [
       {
         $match: {
           type: "sale",
           direction: "out",
-          occurredAt: { $gte: cutoff },
+          occurredAt: dateFilter,
         },
       },
       {
